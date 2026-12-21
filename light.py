@@ -7,11 +7,17 @@ from homeassistant.const import (CONF_NAME, CONF_ZONE)
 
 
 from homeassistant.components.light import (
-    ATTR_BRIGHTNESS,
-    ATTR_FLASH,
     LightEntity,
     LightEntityFeature
 )
+
+try:
+    # HA 2026.12+; the ATTR_* constants are deprecated (removal in 2028.2)
+    from homeassistant.components.light import LightServiceArgument
+    ATTR_BRIGHTNESS = LightServiceArgument.BRIGHTNESS
+    ATTR_FLASH = LightServiceArgument.FLASH
+except ImportError:
+    from homeassistant.components.light import ATTR_BRIGHTNESS, ATTR_FLASH
 
 from .channel import Channel
 
