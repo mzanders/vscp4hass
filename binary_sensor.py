@@ -1,27 +1,26 @@
-import logging
-
-from .channel import Channel
+from .channel import Channel, decode_name
 from .const import DOMAIN, SCANNER
 
 from .vscp.const import (CLASS_INFORMATION, EVENT_INFORMATION_ON, EVENT_INFORMATION_OFF)
 from .vscp.util import read_reg
 
 from homeassistant.components.binary_sensor import (BinarySensorEntity)
-from homeassistant.const import STATE_OFF, STATE_ON
+from homeassistant.util import slugify
 
-_LOGGER = logging.getLogger(__name__)
+import logging
+logger = logging.getLogger(__name__)
 
 IDENTIFIER = 'BS'
 
+async def async_setup_entry(hass, entry, async_add_entities):
+    # Register a callback so nodes can add entities dynamically
+    async def add_new_channel(channel):
+        logger.debug("Add VSCP BS via discovery: %s", channel._name)
+        async_add_entities([channel])
 
-async def async_setup_platform(hass, config, async_add_entities, discovery_info=None):
-    if discovery_info is None:
-        #to do, add entries from configuration.yaml here
-        return
-    else:
-        for node in hass.data[DOMAIN][SCANNER].nodes.values():
-            async_add_entities([ch for ch in node.get_channels(IDENTIFIER) if ch.enabled])
-    return True
+    hass.data[DOMAIN][SCANNER].register_entity_callback(IDENTIFIER, add_new_channel)
+
+    async_add_entities([])
 
 class vscpBinarySensor(BinarySensorEntity, Channel):
     """Representation of an VSCP binary sensor."""
@@ -35,8 +34,11 @@ class vscpBinarySensor(BinarySensorEntity, Channel):
         self._enabled = (registers[0x03] != 0x00)
         self._state = (registers[0x04] != 0x00)
         self._class_id = int(registers[0x05])
-        self._name = registers[16:33].decode().rstrip('/x0')
-        self.entity_id = "binary_sensor.vscp.{}.{}".format(self._node.guid, self._channel)
+        self._name = decode_name(registers)
+        # Same ID the entity registry derived from the former (invalid)
+        # "binary_sensor.vscp.<guid>.<ch>", so existing entity IDs are kept.
+        self.entity_id = "binary_sensor.{}".format(
+            slugify("vscp.{}.{}".format(self._node.guid, self._channel)))
 
         return self
 
@@ -48,11 +50,6 @@ class vscpBinarySensor(BinarySensorEntity, Channel):
     @property
     def is_on(self):
         return self._state
-
-    @property
-    def state(self):
-        """Return the state of the sensor."""
-        return STATE_ON if self._state else STATE_OFF
 
     @classmethod
     def identifier(cls):
@@ -90,7 +87,6 @@ class vscpBinarySensor(BinarySensorEntity, Channel):
             0x05 : 'door',
             0x06 : 'garage_door',
             0x07 : 'gas',
-            0x08 : 'heat',
             0x08 : 'light',
             0x09 : 'lock',
             0x0A : 'moisture',
@@ -106,6 +102,9 @@ class vscpBinarySensor(BinarySensorEntity, Channel):
             0x14 : 'smoke',
             0x15 : 'sound',
             0x16 : 'vibration',
-            0x17 : 'window'
+            0x17 : 'window',
+            0x18 : 'heat'
         }
-        return class_map[self._class_id] if self._class_id in class_map else 'generic'
+        # Unknown classes (e.g. 0): no device class, a plain on/off sensor.
+        # 'generic' is not a valid BinarySensorDeviceClass.
+        return class_map.get(self._class_id)
