@@ -177,7 +177,7 @@ class TCP:
             if line.startswith(b'+') or len(line) == 0:
                 pass
             elif line.startswith(b'-'):
-                raise ProtoError(resp)
+                raise ProtoError(line)
             else:
                 try:
                     event = Event.from_string(line.decode())
