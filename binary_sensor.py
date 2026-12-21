@@ -5,7 +5,6 @@ from .vscp.const import (CLASS_INFORMATION, EVENT_INFORMATION_ON, EVENT_INFORMAT
 from .vscp.util import read_reg
 
 from homeassistant.components.binary_sensor import (BinarySensorEntity)
-from homeassistant.const import STATE_OFF, STATE_ON
 
 import logging
 logger = logging.getLogger(__name__)
@@ -47,11 +46,6 @@ class vscpBinarySensor(BinarySensorEntity, Channel):
     @property
     def is_on(self):
         return self._state
-
-    @property
-    def state(self):
-        """Return the state of the sensor."""
-        return STATE_ON if self._state else STATE_OFF
 
     @classmethod
     def identifier(cls):
