@@ -105,4 +105,6 @@ class vscpBinarySensor(BinarySensorEntity, Channel):
             0x17 : 'window',
             0x18 : 'heat'
         }
-        return class_map[self._class_id] if self._class_id in class_map else 'generic'
+        # Unknown classes (e.g. 0): no device class, a plain on/off sensor.
+        # 'generic' is not a valid BinarySensorDeviceClass.
+        return class_map.get(self._class_id)
