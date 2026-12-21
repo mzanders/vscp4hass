@@ -4,7 +4,12 @@ from .guid import Guid
 
 class Event:
     def __init__(self, vscp_class=0, vscp_type=0, data=bytearray(), obid=0,
-            timestamp=0, head=0,dt=datetime.datetime.utcnow(),guid=Guid()):
+            timestamp=0, head=0,dt=None,guid=Guid()):
+        if dt is None:
+            # Evaluated per event (a default argument is evaluated only once,
+            # at import). Kept naive UTC, as utcnow() gave, so the wire format
+            # sent to the daemon does not gain a +00:00 offset.
+            dt = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
         self.timestamp = timestamp
         self.head = head
         self.dt = dt
