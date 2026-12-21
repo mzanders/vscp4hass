@@ -161,11 +161,13 @@ of the registers (using the MDF) has to happen with external tools.
 The first 2 registers of each channel act as an entity identifier, encoded as a
 2 bytes of ASCII code. An entity identifier of all 0's marks the end of the
 register map.  
-Next is an enable register. If a light channel is disabled, it will not be loaded
-into HASS.  
+Next is a version register (0x02, currently 0) and an enable register (0x03).
+If a light channel is disabled, it will not be loaded into HASS (binary sensor
+channels are currently loaded regardless).  
 Further registers up to 0x0F define entity-dependent behaviour.
-Each channel can optionally have a configured name (max 16 bytes), depending on
-available non-volatile memory capacity in the node. Null-terminated in UTF-8.
+Each channel can optionally have a configured name in registers 0x10-0x1F
+(max 16 bytes), depending on available non-volatile memory capacity in the
+node. UTF-8, null-terminated if shorter than 16 bytes.
 
 The remaining registers of the page (0x20-0x7F) are free to be used by the 
 implementer. For instance when implementing a binary sensor which receives push 
@@ -180,8 +182,9 @@ be added in the future.
 
 #### VSCP registers:
 - 0x00-0x01: Identifier: "LI"
-- 0x02: Enable (0=disabled)
-- 0x03: capabilities flags, encoded as (currently identical as in HASS):
+- 0x02: Version (currently 0)
+- 0x03: Enable (0=disabled)
+- 0x04: capabilities flags, encoded as (currently identical as in HASS):
   * 0x01: support brightness
   * 0x02: support color temperature (NOT IMPLEMENTED, always 0)
   * 0x04: support effect (NOT IMPLEMENTED, always 0)
@@ -189,11 +192,11 @@ be added in the future.
   * 0x10: support color (NOT IMPLEMENTED, always 0)
   * 0x20: support transition (NOT IMPLEMENTED, always 0)
   * 0x40: support white value (NOT IMPLEMENTED, always 0)
-- 0x04: State (1=on)
-- 0x05: VSCP zone for this light
-- 0x06: VSCP subzone for this light
-- 0x07: brightness value, 0-255
-- 0x08-0x0F: reserved for future use
+- 0x05: State (1=on)
+- 0x06: VSCP zone for this light
+- 0x07: VSCP subzone for this light
+- 0x08: brightness value, 0-255
+- 0x09-0x0F: reserved for future use
 - 0x10-0x1F: light name, null terminated (all 0's if not used)
 
 #### VSCP events:
@@ -237,16 +240,17 @@ displayed with an appropriate icon in the HASS frontend.
 
 #### VSCP registers:
 - 0x00-0x01: Identifier: "BS"
-- 0x02: Enabled (0=disable)
-- 0x03: State (1=on)
-- 0x04: Class ID - see below
-- 0x05-0x0F: reserved for future use
+- 0x02: Version (currently 0)
+- 0x03: Enabled (0=disable)
+- 0x04: State (1=on)
+- 0x05: Class ID - see below
+- 0x06-0x0F: reserved for future use
 - 0x10-0x1F: binary sensor name, null terminated (all 0's if not used)
 
 #### Class ID mapping:
 | Class ID | HASS Device Class |
 |----------|-------------------|
-| 0x00     | generic           |
+| 0x00     | none (plain on/off) |
 | 0x01     | battery           |
 | 0x02     | battery_charging  |
 | 0x03     | cold              |

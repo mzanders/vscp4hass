@@ -1,18 +1,25 @@
 import logging
 import struct
+from homeassistant.util import slugify
 import voluptuous as vol
 import homeassistant.helpers.config_validation as cv
 from homeassistant.const import (CONF_NAME, CONF_ZONE)
 
 
 from homeassistant.components.light import (
-    ATTR_BRIGHTNESS,
-    ATTR_FLASH,
     LightEntity,
     LightEntityFeature
 )
 
-from .channel import Channel
+try:
+    # HA 2026.12+; the ATTR_* constants are deprecated (removal in 2028.2)
+    from homeassistant.components.light import LightServiceArgument
+    ATTR_BRIGHTNESS = LightServiceArgument.BRIGHTNESS
+    ATTR_FLASH = LightServiceArgument.FLASH
+except ImportError:
+    from homeassistant.components.light import ATTR_BRIGHTNESS, ATTR_FLASH
+
+from .channel import Channel, decode_name
 
 from .const import (DOMAIN, GATEWAY, SCANNER, CONF_SUBZONE)
 
@@ -60,8 +67,11 @@ class vscpLight(LightEntity, Channel):
         self._zone = int(registers[0x06])
         self._subzone = int(registers[0x07])
         self._brightness = int(registers[0x08])
-        self._name = registers[16:33].decode(errors="ignore").rstrip("\x00")
-        self.entity_id = "light.vscp.{}.{}".format(self._node.guid, self._channel)
+        self._name = decode_name(registers)
+        # Same ID the entity registry derived from the former (invalid)
+        # "light.vscp.<guid>.<ch>", so existing entity IDs are kept.
+        self.entity_id = "light.{}".format(
+            slugify("vscp.{}.{}".format(self._node.guid, self._channel)))
         return self
 
     async def async_added_to_hass(self):
@@ -90,7 +100,7 @@ class vscpLight(LightEntity, Channel):
             )
 
     @property
-    def enabled(self):
+    def channel_enabled(self):
         return self._enabled
 
     @property
