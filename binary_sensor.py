@@ -5,6 +5,7 @@ from .vscp.const import (CLASS_INFORMATION, EVENT_INFORMATION_ON, EVENT_INFORMAT
 from .vscp.util import read_reg
 
 from homeassistant.components.binary_sensor import (BinarySensorEntity)
+from homeassistant.util import slugify
 
 import logging
 logger = logging.getLogger(__name__)
@@ -34,7 +35,10 @@ class vscpBinarySensor(BinarySensorEntity, Channel):
         self._state = (registers[0x04] != 0x00)
         self._class_id = int(registers[0x05])
         self._name = registers[16:33].decode(errors="ignore").rstrip("\x00")
-        self.entity_id = "binary_sensor.vscp.{}.{}".format(self._node.guid, self._channel)
+        # Same ID the entity registry derived from the former (invalid)
+        # "binary_sensor.vscp.<guid>.<ch>", so existing entity IDs are kept.
+        self.entity_id = "binary_sensor.{}".format(
+            slugify("vscp.{}.{}".format(self._node.guid, self._channel)))
 
         return self
 

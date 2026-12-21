@@ -1,5 +1,6 @@
 import logging
 import struct
+from homeassistant.util import slugify
 import voluptuous as vol
 import homeassistant.helpers.config_validation as cv
 from homeassistant.const import (CONF_NAME, CONF_ZONE)
@@ -61,7 +62,10 @@ class vscpLight(LightEntity, Channel):
         self._subzone = int(registers[0x07])
         self._brightness = int(registers[0x08])
         self._name = registers[16:33].decode(errors="ignore").rstrip("\x00")
-        self.entity_id = "light.vscp.{}.{}".format(self._node.guid, self._channel)
+        # Same ID the entity registry derived from the former (invalid)
+        # "light.vscp.<guid>.<ch>", so existing entity IDs are kept.
+        self.entity_id = "light.{}".format(
+            slugify("vscp.{}.{}".format(self._node.guid, self._channel)))
         return self
 
     async def async_added_to_hass(self):
