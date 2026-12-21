@@ -19,7 +19,7 @@ try:
 except ImportError:
     from homeassistant.components.light import ATTR_BRIGHTNESS, ATTR_FLASH
 
-from .channel import Channel
+from .channel import Channel, decode_name
 
 from .const import (DOMAIN, GATEWAY, SCANNER, CONF_SUBZONE)
 
@@ -67,7 +67,7 @@ class vscpLight(LightEntity, Channel):
         self._zone = int(registers[0x06])
         self._subzone = int(registers[0x07])
         self._brightness = int(registers[0x08])
-        self._name = registers[16:33].decode(errors="ignore").rstrip("\x00")
+        self._name = decode_name(registers)
         # Same ID the entity registry derived from the former (invalid)
         # "light.vscp.<guid>.<ch>", so existing entity IDs are kept.
         self.entity_id = "light.{}".format(

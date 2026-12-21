@@ -1,4 +1,4 @@
-from .channel import Channel
+from .channel import Channel, decode_name
 from .const import DOMAIN, SCANNER
 
 from .vscp.const import (CLASS_INFORMATION, EVENT_INFORMATION_ON, EVENT_INFORMATION_OFF)
@@ -34,7 +34,7 @@ class vscpBinarySensor(BinarySensorEntity, Channel):
         self._enabled = (registers[0x03] != 0x00)
         self._state = (registers[0x04] != 0x00)
         self._class_id = int(registers[0x05])
-        self._name = registers[16:33].decode(errors="ignore").rstrip("\x00")
+        self._name = decode_name(registers)
         # Same ID the entity registry derived from the former (invalid)
         # "binary_sensor.vscp.<guid>.<ch>", so existing entity IDs are kept.
         self.entity_id = "binary_sensor.{}".format(
