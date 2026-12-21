@@ -90,7 +90,7 @@ class vscpLight(LightEntity, Channel):
             )
 
     @property
-    def enabled(self):
+    def channel_enabled(self):
         return self._enabled
 
     @property

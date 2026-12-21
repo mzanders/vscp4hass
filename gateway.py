@@ -34,7 +34,7 @@ class Gateway(TCP):
             # node.get_channels returns list of channel instances
             logger.debug("channel type %s", ch_type)
             for ch in node.get_channels(ch_type):
-                if not ch.enabled:
+                if not getattr(ch, "channel_enabled", True):
                     continue
 
                 for cb in callbacks:
