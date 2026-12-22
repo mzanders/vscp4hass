@@ -11,7 +11,7 @@ from .gateway import Gateway
 from .light import vscpLight
 from .binary_sensor import vscpBinarySensor
 import homeassistant.helpers.config_validation as cv
-from .const import (DOMAIN, DEFAULT_HOST, DEFAULT_PORT, GATEWAY, SCANNER, SCANNER_TASK,
+from .const import (DOMAIN, DEFAULT_HOST, DEFAULT_PORT, GATEWAY, SCANNER_TASK,
                     SVC_PRIORITY, SVC_TYPE, SVC_CLASS, SVC_DATA)
 import voluptuous as vol
 from .channel import channel_reg
@@ -23,10 +23,11 @@ logger = logging.getLogger(__name__)
 
 """Support for VSCP in HASS."""
 
-async def async_do_discovery(scanner: Gateway, updater: Gateway):
-    await scanner.connect()
-    await scanner.scan(updater)
-    await scanner.close()
+async def async_do_discovery(gw: Gateway):
+    try:
+        await gw.scan()
+    except Exception:
+        logger.exception('VSCP discovery failed')
 
 SERVICE_SCHEMA = vol.Schema(
     {
@@ -50,11 +51,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
     hass.data.setdefault(DOMAIN, {})
 
     gw = Gateway(host=host, port=port, user=user, password=password)
-    scanner = Gateway(host=host, port=port, user=user, password=password)
     await gw.connect()
     await gw.start_update()
     hass.data[DOMAIN][GATEWAY] = gw
-    hass.data[DOMAIN][SCANNER] = scanner
 
     # Close gracefully on HA stop
     async def on_hass_stop(event):
@@ -83,7 +82,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
     hass.services.async_register(DOMAIN, "send_event", handle_send_event, SERVICE_SCHEMA)
 
     await hass.config_entries.async_forward_entry_setups(entry, ["light", "binary_sensor"])
-    hass.data[DOMAIN][SCANNER_TASK] = asyncio.create_task(async_do_discovery(scanner, gw))
+    hass.data[DOMAIN][SCANNER_TASK] = asyncio.create_task(async_do_discovery(gw))
 
     return True
 
@@ -109,7 +108,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry):
         unload_ok = unload_ok and result
 
     hass.data[DOMAIN].pop(GATEWAY, None)
-    hass.data[DOMAIN].pop(SCANNER, None)
     hass.data[DOMAIN].pop(SCANNER_TASK, None)
 
     return unload_ok

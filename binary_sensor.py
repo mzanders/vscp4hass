@@ -1,8 +1,7 @@
 from .channel import Channel, decode_name
-from .const import DOMAIN, SCANNER
+from .const import DOMAIN, GATEWAY
 
 from .vscp.const import (CLASS_INFORMATION, EVENT_INFORMATION_ON, EVENT_INFORMATION_OFF)
-from .vscp.util import read_reg
 
 from homeassistant.components.binary_sensor import (BinarySensorEntity)
 from homeassistant.util import slugify
@@ -18,7 +17,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
         logger.debug("Add VSCP BS via discovery: %s", channel._name)
         async_add_entities([channel])
 
-    hass.data[DOMAIN][SCANNER].register_entity_callback(IDENTIFIER, add_new_channel)
+    hass.data[DOMAIN][GATEWAY].register_entity_callback(IDENTIFIER, add_new_channel)
 
     async_add_entities([])
 
@@ -30,7 +29,7 @@ class vscpBinarySensor(BinarySensorEntity, Channel):
         self._node = node
         self._channel = channel
 
-        registers = await read_reg(node.bus, node.nickname, channel, 0, 34)
+        registers = await node.bus.read_registers(node.nickname, channel, 0, 34)
         self._enabled = (registers[0x03] != 0x00)
         self._state = (registers[0x04] != 0x00)
         self._class_id = int(registers[0x05])

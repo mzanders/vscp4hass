@@ -1,7 +1,6 @@
 from .vscp.const import (STD_REG_STD_DEV,
                          STD_REG_PAGES,
                          STD_REG_UID)
-from .vscp.util import write_reg, read_reg, read_std_reg
 from .channel import channel_reg
 
 CHANNEL_TYPE = 0
@@ -15,7 +14,7 @@ class Node:
         self.updater = updater
         self.nickname = nickname
         self.guid = guid
-        self.stddev = await read_std_reg(bus, nickname, STD_REG_STD_DEV)
+        self.stddev = await bus.read_registers(nickname, 0, STD_REG_STD_DEV, 8)
 
         self.is_vscp4hass = True if self.stddev == b'HASS\0\0\0\0' else False
 
@@ -25,7 +24,7 @@ class Node:
                 self.channels[channel_type] = dict()
 
             for channel in range(256):
-                channel_type = (await read_reg(bus, nickname, channel, CHANNEL_TYPE, num=CHANNEL_TYPE_SIZE)).decode("utf-8")
+                channel_type = (await bus.read_registers(nickname, channel, CHANNEL_TYPE, CHANNEL_TYPE_SIZE)).decode("utf-8")
                 if channel_type == b'\0\0'.decode("utf-8"):
                     break
                 elif channel_type in channel_reg:

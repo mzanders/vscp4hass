@@ -21,7 +21,7 @@ except ImportError:
 
 from .channel import Channel, decode_name
 
-from .const import (DOMAIN, GATEWAY, SCANNER, CONF_SUBZONE)
+from .const import (DOMAIN, GATEWAY, CONF_SUBZONE)
 
 from .vscp.event import Event
 from .vscp.const import (
@@ -35,7 +35,6 @@ from .vscp.const import (
     EVENT_CHANGE_LEVEL,
 )
 
-from .vscp.util import read_reg
 
 logger = logging.getLogger(__name__)
 IDENTIFIER = 'LI'
@@ -46,7 +45,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
         logger.debug("Add VSCP light via discovery: %s", channel._name)
         async_add_entities([channel])
 
-    hass.data[DOMAIN][SCANNER].register_entity_callback(IDENTIFIER, add_new_channel)
+    hass.data[DOMAIN][GATEWAY].register_entity_callback(IDENTIFIER, add_new_channel)
 
     async_add_entities([])
 
@@ -59,7 +58,7 @@ class vscpLight(LightEntity, Channel):
         self._node = node
         self._channel = channel
 
-        registers = await read_reg(node.bus, node.nickname, channel, 0, 34)
+        registers = await node.bus.read_registers(node.nickname, channel, 0, 34)
         self._enabled = (registers[0x03] != 0x00)
         self._supports_brightness = (registers[0x04] & 0x01 == 0x01)
         self._supports_flash = (registers[0x04] & 0x08 == 0x08)

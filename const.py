@@ -5,7 +5,6 @@ DEFAULT_PORT = 8598
 
 GATEWAY = 'gateway'
 SCANNER_TASK = 'scanner_task'
-SCANNER = 'scanner'
 
 CONF_SUBZONE = 'subzone'
 
