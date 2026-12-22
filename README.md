@@ -138,7 +138,8 @@ These VSCP events are sent or processed for manually configured lights:
 ## Discovery service for standardised entities
 
 The following features of VSCP are used in the discovery process:
-- "who's there" events are used to scan the bus and gather GUID's after starting.
+- one "who's there" event to all nodes (nickname 0xFF) is used to scan the bus
+  and gather GUID's after starting.
 - Extended page register reads are used to read the device registers.
 - The standard device family code (starting address 0x9B) is set to "HASS" in
   UTF-8 encoding, this allows VSCP4HASS to scan a bus looking for compatible
@@ -155,15 +156,15 @@ The following features of VSCP are used in the discovery process:
 
 The first 32 (0x20) registers for each channel/page are defined for use by
 VSCP4HASS. The remainder of the page is available to implement other
-functionalities. VSCP4HASS considers all registers as read-only. Configuration
-of the registers (using the MDF) has to happen with external tools.
+functionalities. The registers can be changed from HASS, see "Configuration
+from HASS" below.
 
 The first 2 registers of each channel act as an entity identifier, encoded as a
 2 bytes of ASCII code. An entity identifier of all 0's marks the end of the
 register map.  
 Next is a version register (0x02, currently 0) and an enable register (0x03).
-If a light channel is disabled, it will not be loaded into HASS (binary sensor
-channels are currently loaded regardless).  
+A disabled channel is loaded into HASS, but its light or binary sensor is
+unavailable until the channel is enabled.  
 Further registers up to 0x0F define entity-dependent behaviour.
 Each channel can optionally have a configured name in registers 0x10-0x1F
 (max 16 bytes), depending on available non-volatile memory capacity in the
@@ -173,6 +174,37 @@ The remaining registers of the page (0x20-0x7F) are free to be used by the
 implementer. For instance when implementing a binary sensor which receives push 
 button status, one might have it also send turn on/off events to a light. 
 Other examples are polarity inversions, built-in timers etc.
+
+## Configuration from HASS
+
+Each discovered node is a device in HASS, and each of its channels a child
+device with the channel's name. Next to the light or binary sensor, a channel
+device has configuration entities for its registers:
+- all channels: Enabled (switch), Name (text)
+- lights: Zone, Subzone (number)
+- binary sensors: Device class (select)
+
+For nodes with a known MDF name, the vendor registers from 0x20 are added too.
+These are described in `devices/profiles.py`:
+- `paris_z01` lights: auto-off hours and minutes, invert output, and the time
+  remaining until auto-off (diagnostic sensors, disabled by default because
+  they are polled every minute)
+- `beijing_z01` switches: zone, subzone, switch type (pushbutton/toggle),
+  invert input, and what turning on means (on, fast or slow flash)
+
+A value is written only when it changes, and the integration reads back what
+the node kept: if a node refuses a value, HASS shows an error. Every write ends
+up in the node's EEPROM, so avoid automations that keep changing these
+entities.
+
+### Binding a switch to a light
+Each light has a "Bind switch" button. Press it, then press (or flip) a wall
+switch within 30 seconds. The switch channel gets the light's zone, subzone
+and name, and is enabled. A notification tells what happened, including the
+switch's previous zone and subzone if it was already in use. Only switches of
+a node with zone/subzone registers (like `beijing_z01`) can be bound.
+
+## Register maps
 
 ### Light
 https://developers.home-assistant.io/docs/core/entity/light  
@@ -285,3 +317,15 @@ displayed with an appropriate icon in the HASS frontend.
 - **CLASS1.INFORMATION, 0x14 - Type=0x04 Off**    
   Sent from the VSCP node when the sensor turns off. Data byte 0 is the
   channel number of the VSCP node. Zone/subzone is ignored.
+
+## Development
+
+The tests run without hardware: `tests/fake_vscpd.py` simulates the daemon
+and SWALI paris/beijing nodes, and the integration tests load the integration
+into a test HASS instance.
+
+```
+python -m venv venv
+venv/bin/pip install -r requirements_test.txt
+venv/bin/pytest tests
+```
