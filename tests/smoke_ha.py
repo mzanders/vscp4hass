@@ -60,6 +60,7 @@ async def main():
         'vscp', context={'source': 'user'},
         data={'host': '127.0.0.1', 'port': server.port, 'username': '', 'password': ''})
     print('flow result:', result['type'])
+    assert (await ha_loader.async_get_integration(hass, 'vscp')).has_branding
     entry = hass.config_entries.async_entries('vscp')[0]
     await hass.async_block_till_done(wait_background_tasks=True)
 
