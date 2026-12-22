@@ -1,0 +1,5 @@
+# Test dependencies: pytest tests/
+pytest-homeassistant-custom-component==0.13.375
+# 0.13.375 installs a newer habluetooth than the HA version it pins
+# (2026.10.4) expects, which breaks its autouse bluetooth fixture
+habluetooth==7.1.2

@@ -8,5 +8,6 @@
   "codeowners": ["@mzanders"],
   "requirements": [],
   "loggers": ["vscp"],
-  "platforms": ["light", "binary_sensor"]
+  "platforms": ["light", "binary_sensor", "switch", "number", "select", "text",
+                "sensor", "button"]
 }

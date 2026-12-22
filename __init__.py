@@ -1,27 +1,26 @@
+"""Support for VSCP in HASS."""
+import asyncio
+import logging
+
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (EVENT_HOMEASSISTANT_STOP,
                                  CONF_HOST,
                                  CONF_PORT,
                                  CONF_USERNAME,
-                                 CONF_PASSWORD,
-                                 CONF_DISCOVERY)
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
-
-from .gateway import Gateway
-from .light import vscpLight
-from .binary_sensor import vscpBinarySensor
+                                 CONF_PASSWORD)
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
 import homeassistant.helpers.config_validation as cv
-from .const import (DOMAIN, DEFAULT_HOST, DEFAULT_PORT, GATEWAY, SCANNER_TASK,
-                    SVC_PRIORITY, SVC_TYPE, SVC_CLASS, SVC_DATA)
 import voluptuous as vol
-from .channel import channel_reg
-import asyncio
+
+from .const import (DOMAIN, GATEWAY, SCANNER_TASK, PLATFORMS,
+                    SVC_PRIORITY, SVC_TYPE, SVC_CLASS, SVC_DATA)
+from .entity import async_add_node_device, async_get_channel_device
+from .gateway import Gateway
 from .vscp.event import Event
 
-import logging
 logger = logging.getLogger(__name__)
 
-"""Support for VSCP in HASS."""
 
 async def async_do_discovery(gw: Gateway):
     try:
@@ -37,6 +36,35 @@ SERVICE_SCHEMA = vol.Schema(
         vol.Required(SVC_DATA): cv.string
     }
 )
+
+
+def _setup_devices(hass, entry, gw):
+    """Register a device per node, and keep channel device names in sync."""
+    @callback
+    def add_node(node):
+        async_add_node_device(hass, entry, node)
+        for channel in node.channels.values():
+            channel.add_listener(_name_follower(hass, entry, channel))
+
+    entry.async_on_unload(gw.add_node_listener(add_node))
+
+
+def _name_follower(hass, entry, channel):
+    """Listener that renames the channel's device when its name register changes."""
+    last = [channel.display_name]
+
+    @callback
+    def follow():
+        if channel.display_name == last[0]:
+            return
+        last[0] = channel.display_name
+        device = async_get_channel_device(hass, entry, channel)
+        if device is not None:
+            dr.async_get(hass).async_update_child_device(device.id,
+                                                         name=channel.display_name)
+
+    return follow
+
 
 # -------------------------------
 # Config Entry setup
@@ -57,16 +85,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
 
     # Close gracefully on HA stop
     async def on_hass_stop(event):
-        await gw.close()
-        task = hass.data[DOMAIN].get(SCANNER_TASK)
-        if task:
-            task.cancel()
-            try:
-                await task
-            except asyncio.CancelledError:
-                pass
+        await _async_stop(hass)
 
-    hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, on_hass_stop)
+    entry.async_on_unload(
+        hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, on_hass_stop))
 
     # Register send_event service
     async def handle_send_event(call):
@@ -81,33 +103,32 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
 
     hass.services.async_register(DOMAIN, "send_event", handle_send_event, SERVICE_SCHEMA)
 
-    await hass.config_entries.async_forward_entry_setups(entry, ["light", "binary_sensor"])
-    hass.data[DOMAIN][SCANNER_TASK] = asyncio.create_task(async_do_discovery(gw))
+    # node devices first: channel devices refer to them (via_device)
+    _setup_devices(hass, entry, gw)
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    hass.data[DOMAIN][SCANNER_TASK] = entry.async_create_background_task(
+        hass, async_do_discovery(gw), 'vscp discovery')
 
     return True
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry):
-    """Unload VSCP integration (Config Entry)."""
-    gw = hass.data[DOMAIN].get(GATEWAY)
-    if gw:
-        await gw.close()
-
-    # Cancel scanner task
-    task = hass.data[DOMAIN].get(SCANNER_TASK)
+async def _async_stop(hass):
+    """Stop discovery and close the connection."""
+    task = hass.data[DOMAIN].pop(SCANNER_TASK, None)
     if task:
         task.cancel()
         try:
             await task
         except asyncio.CancelledError:
             pass
+    gw = hass.data[DOMAIN].pop(GATEWAY, None)
+    if gw:
+        await gw.close()
 
-    unload_ok = True
-    for platform in ["light", "binary_sensor"]:
-        result = await hass.config_entries.async_forward_entry_unload(entry, platform)
-        unload_ok = unload_ok and result
 
-    hass.data[DOMAIN].pop(GATEWAY, None)
-    hass.data[DOMAIN].pop(SCANNER_TASK, None)
-
+async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry):
+    """Unload VSCP integration (Config Entry)."""
+    unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    await _async_stop(hass)
+    hass.services.async_remove(DOMAIN, "send_event")
     return unload_ok

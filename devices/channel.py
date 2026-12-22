@@ -9,8 +9,7 @@ from ..vscp.const import (CLASS_INFORMATION,
                           EVENT_INFORMATION_ON,
                           EVENT_INFORMATION_OFF,
                           EVENT_INFORMATION_LEVEL)
-from .registers import (RegisterSpec, U8, BOOL, ENUM, STRING,
-                        CONFIG, INTERNAL)
+from .registers import RegisterSpec, U8, BOOL, ENUM, STRING, INTERNAL
 
 logger = logging.getLogger(__name__)
 

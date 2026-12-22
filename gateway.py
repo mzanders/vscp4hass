@@ -17,16 +17,12 @@ from .vscp.event import Event
 from .vscp.filter import Filter
 from .vscp.requests import PageRequest, WhoIsThereCollector
 from .vscp.tcp import TCP
-from .node import Node
+from .devices.node import NodeModel
 
 logger = logging.getLogger(__name__)
 
 # a register write carries at most 4 values
 WRITE_CHUNK = 4
-
-
-class DuplicateEvent(Exception):
-    pass
 
 
 class RegisterTimeout(Exception):
@@ -45,35 +41,35 @@ class Gateway(TCP):
         """Initialize a Gateway object"""
         super().__init__(*args, **kwargs)
 
-        self.nodes = dict()  # nickname -> node
-        self._channel_events = dict()  # (nickname, index, class, type) -> callback
-        self._entity_callbacks = {}
+        self.nodes = dict()  # nickname -> NodeModel
+        self._node_listeners = []   # called with each new node
+        self._event_listeners = []  # called with every received event
         self._pending = []     # (PageRequest, future) waiting for responses
         self._collectors = []  # WhoIsThereCollector during a scan
         self._locks = {}       # nickname -> lock, one request per node at a time
 
-    def register_entity_callback(self, channel_type: str, callback):
-        """Register a callback to be fired when new channels are discovered."""
-        if channel_type not in self._entity_callbacks:
-            self._entity_callbacks[channel_type] = []
-        self._entity_callbacks[channel_type].append(callback)
+    def add_node_listener(self, callback):
+        """Call callback(node) for every node, known and found later.
 
-    async def _notify_new_channels(self, node):
-        for ch_type, callbacks in self._entity_callbacks.items():
-            logger.debug("channel type %s", ch_type)
-            for ch in node.get_channels(ch_type):
-                if not getattr(ch, "channel_enabled", True):
-                    continue
+        Returns a function that removes the listener.
+        """
+        self._node_listeners.append(callback)
+        for node in list(self.nodes.values()):
+            callback(node)
+        return lambda: self._node_listeners.remove(callback)
 
-                for cb in callbacks:
-                    # platform-provided callback, usually wraps async_add_entities
-                    await cb(ch)
+    def add_event_listener(self, callback):
+        """Call callback(event) for every received event; returns a remover."""
+        self._event_listeners.append(callback)
+        return lambda: self._event_listeners.remove(callback)
 
-    async def sub_ch_event(self, nickname, index, vscp_class, vscp_type, callback):
-        key = (nickname, index, vscp_class, vscp_type)
-        if key in self._channel_events:
-            raise DuplicateEvent
-        self._channel_events[key] = callback
+    def _add_node(self, node):
+        self.nodes[node.nickname] = node
+        for callback in list(self._node_listeners):
+            try:
+                callback(node)
+            except Exception:
+                logger.exception('Error adding node %s', node)
 
     async def _process_event(self, event):
         for request, future in self._pending:
@@ -83,10 +79,15 @@ class Gateway(TCP):
         for collector in self._collectors:
             collector.feed(event)
 
-        if len(event.data) > 0:
-            ch_key = (event.guid.nickname, event.data[0], event.vscp_class, event.vscp_type)
-            if ch_key in self._channel_events:
-                await self._channel_events[ch_key](event)  # do the callback
+        node = self.nodes.get(event.guid.nickname)
+        if node is not None:
+            node.handle_event(event)
+
+        for callback in list(self._event_listeners):
+            try:
+                callback(event)
+            except Exception:
+                logger.exception('Error in event listener')
 
     async def start_update(self):
         await self.quitloop()
@@ -167,9 +168,8 @@ class Gateway(TCP):
                 continue
             logger.debug("Found node %s: %s %s", nickname, guid, mdf)
             try:
-                node = await Node.new(self, nickname, guid, mdf, self)
+                node = await NodeModel.discover(self, nickname, guid, mdf)
             except RegisterTimeout as err:
                 logger.warning('Skipping node %d: %s', nickname, err)
                 continue
-            self.nodes[nickname] = node
-            await self._notify_new_channels(node)
+            self._add_node(node)

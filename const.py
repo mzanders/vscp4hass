@@ -5,8 +5,10 @@ DEFAULT_PORT = 8598
 
 GATEWAY = 'gateway'
 SCANNER_TASK = 'scanner_task'
+BINDING = 'binding'  # a bind switch button is waiting for a switch
 
-CONF_SUBZONE = 'subzone'
+PLATFORMS = ['light', 'binary_sensor', 'switch', 'number', 'select', 'text',
+             'sensor', 'button']
 
 SVC_PRIORITY = 'priority'
 SVC_TYPE = 'type'
