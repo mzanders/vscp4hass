@@ -329,3 +329,11 @@ python -m venv venv
 venv/bin/pip install -r requirements_test.txt
 venv/bin/pytest tests
 ```
+
+The test harness pins one HASS version (2026.10.4 at the moment). To check
+a newer HASS, install only `homeassistant` in a venv and run the smoke test,
+which starts a HASS core instance against the fake daemon:
+
+```
+venv/bin/python tests/smoke_ha.py .
+```

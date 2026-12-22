@@ -163,7 +163,10 @@ class FakeVscpd:
             client.line('Welcome to the fake VSCP daemon')
             client.line('+OK')
             while True:
-                raw = await reader.readline()
+                try:
+                    raw = await reader.readline()
+                except ConnectionError:  # the client closed without QUIT
+                    break
                 if not raw:
                     break
                 cmd, _, arg = raw.decode().strip().partition(' ')
