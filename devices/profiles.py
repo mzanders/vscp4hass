@@ -10,17 +10,19 @@ PARIS_LIGHT = (
     RegisterSpec('on_time_hours', 0x20, U8, 'Auto-off hours', writable=True, unit='h'),
     RegisterSpec('on_time_minutes', 0x21, U8, 'Auto-off minutes', writable=True, unit='min'),
     # 0x22, 0x23: auto-off time remaining (read-only), not used
-    RegisterSpec('invert', 0x24, BOOL, 'Invert output', writable=True),
+    RegisterSpec('invert', 0x24, BOOL, 'Invert output', writable=True,
+                 translation_key='invert_output'),
 )
 
 BEIJING_SWITCH = (
-    RegisterSpec('zone', 0x20, U8, 'Zone', writable=True),
-    RegisterSpec('subzone', 0x21, U8, 'Subzone', writable=True),
+    RegisterSpec('zone', 0x20, U8, 'VSCP zone', writable=True),
+    RegisterSpec('subzone', 0x21, U8, 'VSCP subzone', writable=True),
     RegisterSpec('switch_type', 0x22, ENUM, 'Switch type', writable=True,
                  options=((0, 'pushbutton'), (1, 'toggle'))),
-    RegisterSpec('invert', 0x23, BOOL, 'Invert input', writable=True),
+    RegisterSpec('invert', 0x23, BOOL, 'Invert input', writable=True,
+                 translation_key='invert_input'),
     RegisterSpec('turn_on_value', 0x24, ENUM, 'Turn on as', writable=True,
-                 options=((0, 'on'), (1, 'fast flash'), (2, 'slow flash'))),
+                 options=((0, 'on'), (1, 'fast_flash'), (2, 'slow_flash'))),
 )
 
 PROFILES = {

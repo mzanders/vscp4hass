@@ -18,7 +18,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 class VscpUserIdText(VscpNodeEntity, TextEntity):
     """The node's user ID (registers 0x84-0x88), as 5 hex bytes."""
 
-    _attr_name = 'User ID'
+    _attr_translation_key = 'user_id'
     _attr_entity_category = EntityCategory.CONFIG
     _attr_pattern = USER_ID_PATTERN
     _attr_native_min = _attr_native_max = USER_ID_LENGTH * 3 - 1

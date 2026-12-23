@@ -13,7 +13,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 class VscpNicknameSensor(VscpNodeEntity, SensorEntity):
     """The node's nickname: its address on the bus."""
 
-    _attr_name = 'Nickname'
+    _attr_translation_key = 'nickname'
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(self, node):

@@ -87,6 +87,7 @@ async def main():
     await hass.services.async_call('number', 'set_value', {'entity_id': zone, 'value': 12},
                                    blocking=True)
     assert paris.channels[2].regs[0x06] == 12
+    assert hass.states.get(zone).attributes['friendly_name'] == 'light 2 VSCP zone'
 
     name = eid('text', 'REG-{}-4-name'.format(guid(9)))
     await hass.services.async_call('text', 'set_value', {'entity_id': name, 'value': 'hall'},

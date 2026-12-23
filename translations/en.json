@@ -1,0 +1,85 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "VSCP daemon",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "username": "Username",
+          "password": "Password"
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "bind_switch": { "name": "Bind switch" }
+    },
+    "number": {
+      "zone": { "name": "VSCP zone" },
+      "subzone": { "name": "VSCP subzone" },
+      "on_time_hours": { "name": "Auto-off hours" },
+      "on_time_minutes": { "name": "Auto-off minutes" }
+    },
+    "select": {
+      "class_id": {
+        "name": "Device class",
+        "state": {
+          "none": "None",
+          "battery": "Battery",
+          "battery_charging": "Charging",
+          "cold": "Cold",
+          "connectivity": "Connectivity",
+          "door": "Door",
+          "garage_door": "Garage door",
+          "gas": "Gas",
+          "light": "Light",
+          "lock": "Lock",
+          "moisture": "Moisture",
+          "motion": "Motion",
+          "moving": "Moving",
+          "occupancy": "Occupancy",
+          "opening": "Opening",
+          "plug": "Plug",
+          "power": "Power",
+          "presence": "Presence",
+          "problem": "Problem",
+          "safety": "Safety",
+          "smoke": "Smoke",
+          "sound": "Sound",
+          "vibration": "Vibration",
+          "window": "Window",
+          "heat": "Heat"
+        }
+      },
+      "switch_type": {
+        "name": "Switch type",
+        "state": {
+          "pushbutton": "Pushbutton",
+          "toggle": "Toggle switch"
+        }
+      },
+      "turn_on_value": {
+        "name": "Turn on as",
+        "state": {
+          "on": "On",
+          "fast_flash": "Fast flash",
+          "slow_flash": "Slow flash"
+        }
+      }
+    },
+    "sensor": {
+      "nickname": { "name": "Nickname" }
+    },
+    "switch": {
+      "enable": { "name": "Enabled" },
+      "invert_output": { "name": "Invert output" },
+      "invert_input": { "name": "Invert input" }
+    },
+    "text": {
+      "name": { "name": "Name" },
+      "user_id": { "name": "User ID" }
+    }
+  }
+}

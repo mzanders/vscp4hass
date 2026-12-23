@@ -134,8 +134,8 @@ class LightChannel(ChannelModel):
         ENABLE,
         RegisterSpec('capabilities', 0x04, U8, 'Capabilities', category=INTERNAL),
         RegisterSpec('state', 0x05, U8, 'State', category=INTERNAL),
-        RegisterSpec('zone', 0x06, U8, 'Zone', writable=True),
-        RegisterSpec('subzone', 0x07, U8, 'Subzone', writable=True),
+        RegisterSpec('zone', 0x06, U8, 'VSCP zone', writable=True),
+        RegisterSpec('subzone', 0x07, U8, 'VSCP subzone', writable=True),
         RegisterSpec('brightness', 0x08, U8, 'Brightness', category=INTERNAL),
         NAME,
     )

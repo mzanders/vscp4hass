@@ -21,10 +21,16 @@ class RegisterSpec:
     length: int = 1
     writable: bool = False
     category: str | None = CONFIG
-    options: tuple = ()   # ENUM: ((value, label), ...)
+    options: tuple = ()   # ENUM: ((value, option), ...); options are translation keys
     min: int = 0
     max: int = 255
     unit: str | None = None
+    translation_key: str | None = None  # when key is used with different names
+
+    @property
+    def name_key(self):
+        """Key of the entity name in translations/<language>.json."""
+        return self.translation_key or self.key
 
     @property
     def end(self):

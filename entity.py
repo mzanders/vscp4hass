@@ -127,7 +127,7 @@ class VscpRegisterEntity(VscpChannelEntity):
     def __init__(self, channel, spec):
         super().__init__(channel)
         self._spec = spec
-        self._attr_name = spec.label
+        self._attr_translation_key = spec.name_key  # translations/<language>.json
         self._attr_unique_id = 'REG-{}-{}'.format(channel.unique_key, spec.key)
         self._attr_entity_category = EntityCategory.CONFIG
 

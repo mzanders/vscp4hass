@@ -172,3 +172,27 @@ def test_user_id_read_and_set():
     run(node.set_user_id(b'\xaa\xbb\xcc\xdd\xee'))
     assert sim.std[0x04:0x09] == b'\xaa\xbb\xcc\xdd\xee'
     assert node.user_id == b'\xaa\xbb\xcc\xdd\xee' and calls == [1]
+
+
+def test_translations_cover_all_entities():
+    """translations/en.json has a name (and options) for every config entity."""
+    import json
+    import pathlib
+    from ..devices.channel import CHANNEL_TYPES
+    from ..devices.profiles import PROFILES
+    from ..devices.registers import CONFIG
+    platform = {'bool': 'switch', 'u8': 'number', 'enum': 'select', 'string': 'text'}
+    strings = json.loads((pathlib.Path(__file__).parents[1] / 'translations' / 'en.json')
+                         .read_text())['entity']
+    specs = [s for cls in CHANNEL_TYPES.values() for s in cls.standard_specs]
+    specs += [s for profile in PROFILES.values() for extra in profile.values() for s in extra]
+    for spec in specs:
+        if spec.category != CONFIG or not spec.writable:
+            continue
+        entry = strings[platform[spec.kind]][spec.name_key]
+        assert entry['name'] == spec.label, spec.key
+        for _, option in spec.options:
+            assert option in entry['state'], (spec.key, option)
+    assert strings['button']['bind_switch']['name']
+    assert strings['sensor']['nickname']['name']
+    assert strings['text']['user_id']['name']

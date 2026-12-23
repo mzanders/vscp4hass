@@ -178,12 +178,13 @@ Other examples are polarity inversions, built-in timers etc.
 ## Configuration from HASS
 
 Each discovered node is a device in HASS, and each of its channels a child
-device with the channel's name. The node's device shows its GUID as serial number,
-its firmware version, its nickname (diagnostic) and its user ID (registers
-0x84-0x88, editable as 5 hex bytes like `01:02:03:04:05`). Next to the light or binary sensor, a channel
-device has configuration entities for its registers:
+device with the channel's name. The node's device shows its GUID as serial
+number, its firmware version, its nickname (diagnostic) and its user ID
+(registers 0x84-0x88, editable as 5 hex bytes like `01:02:03:04:05`). Next to
+the light or binary sensor, a channel device has configuration entities for its
+registers:
 - all channels: Enabled (switch), Name (text)
-- lights: Zone, Subzone (number)
+- lights: VSCP zone, VSCP subzone (number)
 - binary sensors: Device class (select)
 
 For nodes with a known MDF name, the vendor registers from 0x20 are added too.
@@ -196,6 +197,11 @@ A value is written only when it changes, and the integration reads back what
 the node kept: if a node refuses a value, HASS shows an error. Every write ends
 up in the node's EEPROM, so avoid automations that keep changing these
 entities.
+
+HASS lists a device's entities alphabetically by name. The entity names are
+in `translations/<language>.json`; HASS shows them in the user's language when
+there is a file for it, and in English otherwise. Keep the names of a new
+language in an order that makes sense when sorted.
 
 ### Binding a switch to a light
 Each light has a "Bind switch" button. Press it, then press (or flip) a wall

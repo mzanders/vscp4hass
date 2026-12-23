@@ -98,6 +98,8 @@ async def test_light_follows_events_and_sends_zone(setup):
     await hass.services.async_call('number', 'set_value', {
         'entity_id': reg_entity(hass, 'number', 3, 2, 'zone'), 'value': 12}, blocking=True)
     assert paris.channels[2].regs[0x06] == 12
+    zone = hass.states.get(reg_entity(hass, 'number', 3, 2, 'zone'))
+    assert zone.attributes['friendly_name'] == 'light 2 VSCP zone'  # from en.json
     await hass.services.async_call('light', 'turn_off', {'entity_id': light}, blocking=True)
     # a plain send has no answer to wait for
     await until(lambda: server.sent[-1].vscp_class == 0x1E)

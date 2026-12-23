@@ -27,7 +27,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 
 class VscpBindButton(VscpChannelEntity, ButtonEntity):
-    _attr_name = 'Bind switch'
+    _attr_translation_key = 'bind_switch'
     _attr_entity_category = EntityCategory.CONFIG
 
     def __init__(self, channel, entry):
