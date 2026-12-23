@@ -196,3 +196,20 @@ def test_translations_cover_all_entities():
     assert strings['button']['bind_switch']['name']
     assert strings['sensor']['nickname']['name']
     assert strings['text']['user_id']['name']
+
+
+def test_translations_have_the_same_keys():
+    import json
+    import pathlib
+
+    def keys(tree, prefix=''):
+        out = set()
+        for key, value in tree.items():
+            path = prefix + '/' + key
+            out |= keys(value, path) if isinstance(value, dict) else {path}
+        return out
+
+    folder = pathlib.Path(__file__).parents[1] / 'translations'
+    english = keys(json.loads((folder / 'en.json').read_text()))
+    for path in folder.glob('*.json'):
+        assert keys(json.loads(path.read_text())) == english, path.name

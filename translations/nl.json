@@ -1,0 +1,85 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "VSCP-daemon",
+        "data": {
+          "host": "Host",
+          "port": "Poort",
+          "username": "Gebruikersnaam",
+          "password": "Wachtwoord"
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "bind_switch": { "name": "Schakelaar koppelen" }
+    },
+    "number": {
+      "zone": { "name": "VSCP-zone" },
+      "subzone": { "name": "VSCP-subzone" },
+      "on_time_hours": { "name": "Auto-uit (h)" },
+      "on_time_minutes": { "name": "Auto-uit (min)" }
+    },
+    "select": {
+      "class_id": {
+        "name": "Apparaatklasse",
+        "state": {
+          "none": "Geen",
+          "battery": "Batterij",
+          "battery_charging": "Opladen",
+          "cold": "Koud",
+          "connectivity": "Connectiviteit",
+          "door": "Deur",
+          "garage_door": "Garagedeur",
+          "gas": "Gas",
+          "light": "Licht",
+          "lock": "Slot",
+          "moisture": "Vocht",
+          "motion": "Beweging",
+          "moving": "Bewegend",
+          "occupancy": "Bezetting",
+          "opening": "Opening",
+          "plug": "Stekker",
+          "power": "Stroom",
+          "presence": "Aanwezigheid",
+          "problem": "Probleem",
+          "safety": "Veiligheid",
+          "smoke": "Rook",
+          "sound": "Geluid",
+          "vibration": "Trilling",
+          "window": "Raam",
+          "heat": "Hitte"
+        }
+      },
+      "switch_type": {
+        "name": "Schakelaartype",
+        "state": {
+          "pushbutton": "Drukknop",
+          "toggle": "Schakelaar"
+        }
+      },
+      "turn_on_value": {
+        "name": "Inschakelen als",
+        "state": {
+          "on": "Aan",
+          "fast_flash": "Snel knipperen",
+          "slow_flash": "Traag knipperen"
+        }
+      }
+    },
+    "sensor": {
+      "nickname": { "name": "Nickname" }
+    },
+    "switch": {
+      "enable": { "name": "Ingeschakeld" },
+      "invert_output": { "name": "Uitgang inverteren" },
+      "invert_input": { "name": "Ingang inverteren" }
+    },
+    "text": {
+      "name": { "name": "Naam" },
+      "user_id": { "name": "Gebruikers-ID" }
+    }
+  }
+}
