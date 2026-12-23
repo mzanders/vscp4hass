@@ -71,6 +71,22 @@ async def test_devices(setup):
     channel = registry.async_get_child_device_by_identifier(
         ('vscp', '{}-2'.format(guid(3))), entry_id)
     assert channel.name == 'light 2' and channel.parent_device_id == node.id
+    assert node.serial_number == guid(3)
+
+
+async def test_node_entities(setup):
+    hass, _, paris, _ = setup
+    nickname = entity_id(hass, 'sensor', 'NODE-{}-nickname'.format(guid(3)))
+    assert hass.states.get(nickname).state == '3'
+    user_id = entity_id(hass, 'text', 'NODE-{}-user_id'.format(guid(3)))
+    assert hass.states.get(user_id).state == '00:00:00:00:00'
+    await hass.services.async_call('text', 'set_value', {
+        'entity_id': user_id, 'value': '01:02:ab:cd:ef'}, blocking=True)
+    assert paris.std[0x04:0x09] == b'\x01\x02\xab\xcd\xef'
+    assert hass.states.get(user_id).state == '01:02:AB:CD:EF'
+    with pytest.raises(Exception):  # rejected by the pattern
+        await hass.services.async_call('text', 'set_value', {
+            'entity_id': user_id, 'value': '01:02'}, blocking=True)
 
 
 async def test_light_follows_events_and_sends_zone(setup):

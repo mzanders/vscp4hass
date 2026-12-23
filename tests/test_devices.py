@@ -149,3 +149,26 @@ def test_bind():
     assert regs[0x03] == 1 and regs[0x20] == 1 and regs[0x21] == 6
     assert regs[0x10:0x17] == b'light 5'
     assert switch.name == 'light 5'
+
+
+def test_user_id_format():
+    from ..devices.node import format_user_id, parse_user_id
+    assert format_user_id(b'\x01\x02\xab\x00\xff') == '01:02:AB:00:FF'
+    assert parse_user_id(' 01:02:ab:00:FF ') == b'\x01\x02\xab\x00\xff'
+    for bad in ('01:02:03:04', '01:02:03:04:05:06', '0102030405', 'zz:02:03:04:05'):
+        with pytest.raises(ValueError):
+            parse_user_id(bad)
+
+
+def test_user_id_read_and_set():
+    sim = fake_vscpd.paris(3)
+    sim.std[0x04:0x09] = b'\x01\x02\x03\x04\x05'
+    node = discover(sim)
+    assert node.user_id == b'\x01\x02\x03\x04\x05'
+    calls = []
+    node.add_listener(lambda: calls.append(1))
+    run(node.set_user_id(b'\x01\x02\x03\x04\x05'))  # unchanged: no write
+    assert node.bus.writes == [] and calls == []
+    run(node.set_user_id(b'\xaa\xbb\xcc\xdd\xee'))
+    assert sim.std[0x04:0x09] == b'\xaa\xbb\xcc\xdd\xee'
+    assert node.user_id == b'\xaa\xbb\xcc\xdd\xee' and calls == [1]

@@ -1,12 +1,41 @@
-"""Text settings of a channel (its name)."""
+"""Text settings: channel names and the node's user ID."""
 from homeassistant.components.text import TextEntity
+from homeassistant.const import EntityCategory
+from homeassistant.exceptions import HomeAssistantError
 
+from .devices.node import (USER_ID_LENGTH, USER_ID_PATTERN, format_user_id,
+                           parse_user_id)
 from .devices.registers import STRING
-from .entity import VscpRegisterEntity, setup_register_entities
+from .entity import (VscpNodeEntity, VscpRegisterEntity, guarded, setup_node_entities,
+                     setup_register_entities)
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
     setup_register_entities(hass, entry, async_add_entities, VscpRegisterText, {STRING})
+    setup_node_entities(hass, entry, async_add_entities, lambda node: [VscpUserIdText(node)])
+
+
+class VscpUserIdText(VscpNodeEntity, TextEntity):
+    """The node's user ID (registers 0x84-0x88), as 5 hex bytes."""
+
+    _attr_name = 'User ID'
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_pattern = USER_ID_PATTERN
+    _attr_native_min = _attr_native_max = USER_ID_LENGTH * 3 - 1
+
+    def __init__(self, node):
+        super().__init__(node, 'user_id')
+
+    @property
+    def native_value(self):
+        return format_user_id(self._node.user_id)
+
+    async def async_set_value(self, value):
+        try:
+            data = parse_user_id(value)  # HA already checked the pattern
+        except ValueError as err:
+            raise HomeAssistantError(str(err)) from err
+        await guarded(self._node.set_user_id(data))
 
 
 class VscpRegisterText(VscpRegisterEntity, TextEntity):

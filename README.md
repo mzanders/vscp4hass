@@ -178,7 +178,9 @@ Other examples are polarity inversions, built-in timers etc.
 ## Configuration from HASS
 
 Each discovered node is a device in HASS, and each of its channels a child
-device with the channel's name. Next to the light or binary sensor, a channel
+device with the channel's name. The node's device shows its GUID as serial number,
+its firmware version, its nickname (diagnostic) and its user ID (registers
+0x84-0x88, editable as 5 hex bytes like `01:02:03:04:05`). Next to the light or binary sensor, a channel
 device has configuration entities for its registers:
 - all channels: Enabled (switch), Name (text)
 - lights: Zone, Subzone (number)

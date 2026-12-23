@@ -56,7 +56,9 @@ class SimNode:
         return 0
 
     def write(self, page, reg, value):
-        if reg < 0x80 and page < len(self.channels):
+        if 0x84 <= reg < 0x89:  # user ID, the same on every page
+            self.std[reg - 0x80] = value
+        elif reg < 0x80 and page < len(self.channels):
             self.channels[page].write(reg, value)
 
     def event(self, vscp_class, vscp_type, data):

@@ -74,6 +74,13 @@ async def main():
     node = devs.async_get_device_by_identifier(('vscp', guid(3)), entry.entry_id)
     child = devs.async_get_child_device_by_identifier(('vscp', guid(3) + '-2'), entry.entry_id)
     assert child.parent_device_id == node.id
+    assert node.serial_number == guid(3)
+    assert hass.states.get(eid('sensor', 'NODE-{}-nickname'.format(guid(3)))).state == '3'
+    user_id = eid('text', 'NODE-{}-user_id'.format(guid(3)))
+    await hass.services.async_call('text', 'set_value',
+                                   {'entity_id': user_id, 'value': '01:02:03:04:05'},
+                                   blocking=True)
+    assert paris.std[0x04:0x09] == bytes([1, 2, 3, 4, 5])
     print('devices ok:', node.name, '/', child.name)
 
     zone = eid('number', 'REG-{}-2-zone'.format(guid(3)))

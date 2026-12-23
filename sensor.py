@@ -1,10 +1,12 @@
-"""Read-only values of a channel (auto-off time remaining)."""
+"""Read-only values: auto-off time remaining, the node's nickname."""
 from datetime import timedelta
 
 from homeassistant.components.sensor import SensorEntity
+from homeassistant.const import EntityCategory
 
 from .devices.registers import U8, DIAGNOSTIC
-from .entity import VscpRegisterEntity, setup_register_entities
+from .entity import (VscpNodeEntity, VscpRegisterEntity, setup_node_entities,
+                     setup_register_entities)
 from .gateway import RegisterTimeout
 
 # these values change on the node without an event, so they are polled; the
@@ -15,6 +17,22 @@ SCAN_INTERVAL = timedelta(seconds=60)
 async def async_setup_entry(hass, entry, async_add_entities):
     setup_register_entities(hass, entry, async_add_entities, VscpRegisterSensor, {U8},
                             category=DIAGNOSTIC)
+    setup_node_entities(hass, entry, async_add_entities,
+                        lambda node: [VscpNicknameSensor(node)])
+
+
+class VscpNicknameSensor(VscpNodeEntity, SensorEntity):
+    """The node's nickname: its address on the bus."""
+
+    _attr_name = 'Nickname'
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, node):
+        super().__init__(node, 'nickname')
+
+    @property
+    def native_value(self):
+        return self._node.nickname
 
 
 class VscpRegisterSensor(VscpRegisterEntity, SensorEntity):

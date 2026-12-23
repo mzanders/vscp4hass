@@ -2,7 +2,7 @@
 from homeassistant.const import EntityCategory
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers.device_registry import ChildDeviceInfo
+from homeassistant.helpers.device_registry import ChildDeviceInfo, DeviceInfo
 from homeassistant.helpers.entity import Entity
 
 from .const import DOMAIN, GATEWAY
@@ -27,7 +27,8 @@ def async_add_node_device(hass, entry, node):
         name='{} ({})'.format(node.mdf, node.nickname),
         manufacturer='VSCP',
         model=node.mdf,
-        sw_version=node.fw_version)
+        sw_version=node.fw_version,
+        serial_number=str(node.guid))
 
 
 def async_get_channel_device(hass, entry, channel):
@@ -53,6 +54,18 @@ def setup_channel_entities(hass, entry, async_add_entities, factory):
     entry.async_on_unload(gateway.add_node_listener(add_node))
 
 
+def setup_node_entities(hass, entry, async_add_entities, factory):
+    """Add the entities factory(node) returns for every node."""
+    gateway = hass.data[DOMAIN][GATEWAY]
+
+    def add_node(node):
+        entities = factory(node)
+        if entities:
+            async_add_entities(entities)
+
+    entry.async_on_unload(gateway.add_node_listener(add_node))
+
+
 def setup_register_entities(hass, entry, async_add_entities, entity_cls, kinds,
                             category=CONFIG):
     """Add an entity_cls for every spec of one of these kinds and category."""
@@ -70,6 +83,22 @@ async def guarded(coro):
         return await coro
     except (RegisterTimeout, SetRejected, ValueError) as err:
         raise HomeAssistantError(str(err)) from err
+
+
+class VscpNodeEntity(Entity):
+    """An entity of a node itself (not of one of its channels)."""
+
+    _attr_should_poll = False
+    _attr_has_entity_name = True
+
+    def __init__(self, node, key):
+        self._node = node
+        self._attr_unique_id = 'NODE-{}-{}'.format(node.guid, key)
+        self._attr_device_info = DeviceInfo(identifiers={node_identifier(node)})
+
+    async def async_added_to_hass(self):
+        await super().async_added_to_hass()
+        self.async_on_remove(self._node.add_listener(self.async_write_ha_state))
 
 
 class VscpChannelEntity(Entity):
