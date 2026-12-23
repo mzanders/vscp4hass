@@ -4,15 +4,12 @@ Keep these in sync with the REG_* defines in the SWALI firmware:
 swali/src/common/swali/swali_output.c (paris) and swali_input.c (beijing).
 Nodes with an unknown MDF get the HASS standard registers only.
 """
-from .registers import RegisterSpec, U8, BOOL, ENUM, DIAGNOSTIC
+from .registers import RegisterSpec, U8, BOOL, ENUM
 
 PARIS_LIGHT = (
     RegisterSpec('on_time_hours', 0x20, U8, 'Auto-off hours', writable=True, unit='h'),
     RegisterSpec('on_time_minutes', 0x21, U8, 'Auto-off minutes', writable=True, unit='min'),
-    RegisterSpec('remaining_hours', 0x22, U8, 'Auto-off remaining hours',
-                 category=DIAGNOSTIC, unit='h'),
-    RegisterSpec('remaining_minutes', 0x23, U8, 'Auto-off remaining minutes',
-                 category=DIAGNOSTIC, unit='min'),
+    # 0x22, 0x23: auto-off time remaining (read-only), not used
     RegisterSpec('invert', 0x24, BOOL, 'Invert output', writable=True),
 )
 

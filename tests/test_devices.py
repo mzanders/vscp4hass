@@ -122,7 +122,7 @@ def test_set_rejected_by_node():
 def test_read_only_spec_cannot_be_set():
     light = discover(fake_vscpd.paris(3)).channels[0]
     with pytest.raises(ValueError):
-        run(light.set('remaining_hours', 1))
+        run(light.set('capabilities', 1))
 
 
 def test_events_update_state():

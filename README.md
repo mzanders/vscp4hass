@@ -188,9 +188,7 @@ device has configuration entities for its registers:
 
 For nodes with a known MDF name, the vendor registers from 0x20 are added too.
 These are described in `devices/profiles.py`:
-- `paris_z01` lights: auto-off hours and minutes, invert output, and the time
-  remaining until auto-off (diagnostic sensors, disabled by default because
-  they are polled every minute)
+- `paris_z01` lights: auto-off hours and minutes, invert output
 - `beijing_z01` switches: zone, subzone, switch type (pushbutton/toggle),
   invert input, and what turning on means (on, fast or slow flash)
 

@@ -142,3 +142,20 @@ async def test_bind_switch(setup):
     regs = beijing.channels[7].regs
     assert (regs[0x20], regs[0x21]) == (1, 6)
     assert regs[0x10:0x17] == b'light 5'
+
+
+async def test_removed_entities_are_cleaned_up(hass, monkeypatch):
+    from custom_components.vscp.gateway import Gateway
+    monkeypatch.setattr(Gateway, 'scan_window', 0.05)
+    server = await fake_vscpd.FakeVscpd([fake_vscpd.paris(3)]).start()
+    entry = MockConfigEntry(domain='vscp', data={'host': '127.0.0.1', 'port': server.port,
+                                                 'username': '', 'password': ''})
+    entry.add_to_hass(hass)
+    old = er.async_get(hass).async_get_or_create(
+        'sensor', 'vscp', 'REG-{}-0-remaining_hours'.format(guid(3)), config_entry=entry)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert er.async_get(hass).async_get(old.entity_id) is None
+    assert entity_id(hass, 'light', 'LI-{}-0'.format(guid(3)))
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await server.stop()

@@ -9,7 +9,7 @@ from homeassistant.const import (EVENT_HOMEASSISTANT_STOP,
                                  CONF_USERNAME,
                                  CONF_PASSWORD)
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 import homeassistant.helpers.config_validation as cv
 import voluptuous as vol
 
@@ -66,6 +66,17 @@ def _name_follower(hass, entry, channel):
     return follow
 
 
+# unique ID endings of entities that are no longer created
+REMOVED_ENTITIES = ('-remaining_hours', '-remaining_minutes')
+
+
+def _remove_old_entities(hass, entry):
+    registry = er.async_get(hass)
+    for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if entity.unique_id.endswith(REMOVED_ENTITIES):
+            registry.async_remove(entity.entity_id)
+
+
 # -------------------------------
 # Config Entry setup
 # -------------------------------
@@ -103,7 +114,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
 
     hass.services.async_register(DOMAIN, "send_event", handle_send_event, SERVICE_SCHEMA)
 
-    # node devices first: channel devices refer to them (via_device)
+    _remove_old_entities(hass, entry)
+    # node devices first: channel devices refer to them (parent_device_id)
     _setup_devices(hass, entry, gw)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     hass.data[DOMAIN][SCANNER_TASK] = entry.async_create_background_task(

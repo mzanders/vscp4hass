@@ -9,7 +9,6 @@ STRING = 'string'  # NUL padded UTF-8
 
 # what the register is for in Home Assistant
 CONFIG = 'config'          # writable setting
-DIAGNOSTIC = 'diagnostic'  # read-only value shown to the user
 INTERNAL = None            # used by the integration itself, not shown
 
 

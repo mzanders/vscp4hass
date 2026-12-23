@@ -7,7 +7,7 @@ from homeassistant.helpers.entity import Entity
 
 from .const import DOMAIN, GATEWAY
 from .devices.channel import SetRejected
-from .devices.registers import CONFIG, DIAGNOSTIC
+from .devices.registers import CONFIG
 from .gateway import RegisterTimeout
 
 
@@ -66,13 +66,11 @@ def setup_node_entities(hass, entry, async_add_entities, factory):
     entry.async_on_unload(gateway.add_node_listener(add_node))
 
 
-def setup_register_entities(hass, entry, async_add_entities, entity_cls, kinds,
-                            category=CONFIG):
-    """Add an entity_cls for every spec of one of these kinds and category."""
+def setup_register_entities(hass, entry, async_add_entities, entity_cls, kinds):
+    """Add an entity_cls for every writable config spec of one of these kinds."""
     def factory(channel):
         return [entity_cls(channel, spec) for spec in channel.specs.values()
-                if spec.kind in kinds and spec.category == category
-                and spec.writable == (category == CONFIG)]
+                if spec.kind in kinds and spec.category == CONFIG and spec.writable]
 
     setup_channel_entities(hass, entry, async_add_entities, factory)
 
@@ -131,8 +129,7 @@ class VscpRegisterEntity(VscpChannelEntity):
         self._spec = spec
         self._attr_name = spec.label
         self._attr_unique_id = 'REG-{}-{}'.format(channel.unique_key, spec.key)
-        self._attr_entity_category = (EntityCategory.DIAGNOSTIC if spec.category == DIAGNOSTIC
-                                      else EntityCategory.CONFIG)
+        self._attr_entity_category = EntityCategory.CONFIG
 
     @property
     def _value(self):

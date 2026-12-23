@@ -69,15 +69,11 @@ class ChannelModel:
         spec = self.specs[key]
         return spec.decode(self._regs[spec.offset:spec.end])
 
-    async def refresh(self, key=None):
-        """Read all registers, or those of one spec, from the node."""
-        if key is None:
-            offset, length = 0, self.read_length
-        else:
-            spec = self.specs[key]
-            offset, length = spec.offset, spec.length
-        data = await self.node.bus.read_registers(self.node.nickname, self.index, offset, length)
-        self._store(offset, data)
+    async def refresh(self):
+        """Read all registers from the node."""
+        data = await self.node.bus.read_registers(self.node.nickname, self.index, 0,
+                                                  self.read_length)
+        self._store(0, data)
 
     async def set(self, key, value):
         """Write a value; SetRejected if the node kept something else."""
